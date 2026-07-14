@@ -1,0 +1,53 @@
+# Real-Time Call Analytics Dashboard — full stack.
+#
+#   docker compose up --build
+#   → dashboard at http://localhost:3000   (nginx: SPA + API reverse-proxy)
+#   → API/docs   at http://localhost:8000/docs   (backend, exposed for the demo)
+#
+# (No `version:` key — obsolete in Compose v2.)
+
+services:
+  backend:
+    build: ./backend
+    image: call-analytics-backend
+    environment:
+      # SQLite on the named volume; four slashes = absolute path.
+      APP_DATABASE_URL: "sqlite:////data/call_analytics.db"
+      APP_ENABLE_SIMULATOR: "true" # background call generator (stand-in for ingestion)
+      APP_SEED_ON_START: "true" # seed reproducible history on boot; set false to persist
+    volumes:
+      - call_data:/data
+    ports:
+      # Published so the demo can hit /docs and curl the SSE stream directly.
+      # The SPA does NOT use this — it goes through the nginx proxy (same origin).
+      - "8000:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health').read()",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Empty → same-origin relative API calls, proxied by nginx to backend.
+        VITE_API_URL: ""
+    image: call-analytics-frontend
+    depends_on:
+      backend:
+        condition: service_healthy # wait until the API is actually serving
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+
+volumes:
+  call_data:

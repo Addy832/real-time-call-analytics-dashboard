@@ -1,0 +1,11 @@
+# Keep the build context small and deterministic — never ship these into layers.
+.venv/
+__pycache__/
+*.pyc
+*.db
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+tests/
+Dockerfile
+.dockerignore

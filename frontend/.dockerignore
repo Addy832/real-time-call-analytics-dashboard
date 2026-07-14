@@ -1,0 +1,8 @@
+# Never send these into the build context (node_modules is reinstalled via npm ci).
+node_modules/
+dist/
+.env
+.env.*
+npm-debug.log*
+Dockerfile
+.dockerignore
